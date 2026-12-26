@@ -1,0 +1,14 @@
+{
+  "name": "granny-purl",
+  "version": "1.0.0",
+  "description": "A personal agent that knits your unfinished promises into one terrible sweater.",
+  "type": "module",
+  "private": true,
+  "engines": { "node": ">=20" },
+  "scripts": {
+    "start": "node src/server.js",
+    "daily": "node src/daily.js",
+    "test": "node --test --test-timeout=20000 test/*.test.js"
+  },
+  "license": "MIT"
+}
