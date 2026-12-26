@@ -58,6 +58,7 @@ function detail() {
 async function unravel(id) {
   const g = [...document.querySelectorAll('.patch')].find((x) => x.dataset.id === id);
   if (!g || calm) return;
+  if (innerWidth < 900) { $('hanger').scrollIntoView({ behavior: 'smooth', block: 'start' }); await new Promise((ok) => setTimeout(ok, 500)); }
   const p = state.promises.find((x) => x.id === id);
   const at = /translate\(([-\d.]+) ([-\d.]+)\)/.exec(g.getAttribute('transform'));
   const [x, y] = [Number(at[1]), Number(at[2])];

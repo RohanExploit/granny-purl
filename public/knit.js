@@ -120,7 +120,8 @@ function drawPatch(promise, now) {
   if (level >= 4) {
     trim += `<g class="bulb" transform="translate(0 ${-half - 2})"><circle class="glow" r="17" fill="#ff2a2a" opacity=".45"/><rect x="-4" y="-13" width="8" height="7" rx="2" fill="#2a1630"/><path d="M-7-6h14q3 10-7 17q-10-7-7-17z" fill="#ff2a2a" stroke="#fff" stroke-width="1.5"/></g>`;
   }
-  const label = `${promise.text}. ${Math.floor(ageDays(promise, now))} days old, ${STAGES[level]}.`;
+  const old = Math.floor(ageDays(promise, now));
+  const label = `${promise.text}. ${old < 1 ? 'Knitted today' : old < 2 ? '1 day old' : `${old} days old`}, ${STAGES[level]}.`;
   return `<g class="patch stage${level}" data-id="${esc(promise.id)}" tabindex="0" role="button" aria-label="${esc(label)}" transform="translate(${((cx + 0.5) * S).toFixed(1)} ${(cy * S).toFixed(1)}) rotate(${turn}) scale(${scale})"><title>${esc(promise.text)}</title>`
     + `<rect class="felt" x="${-half - 3}" y="${-half - 3}" width="${half * 2 + 6}" height="${half * 2 + 6}" rx="5" fill="${YARN[motif.felt]}"/>`
     + rows.join('')

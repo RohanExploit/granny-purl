@@ -19,6 +19,10 @@
     <p id="speech" class="speech" aria-live="polite">Come in, dear. Mind the wool.</p>
   </section>
   <section id="hanger" class="hanger" aria-label="The sweater"></section>
+  <section id="time" class="card">
+    <label for="weeks">Ignore everything for <output id="weeks-out">0 days</output></label>
+    <input id="weeks" type="range" min="0" max="28" value="0">
+  </section>
   <form id="tell" class="card">
     <label for="message">Promise Granny something</label>
     <div class="line"><input id="message" name="message" maxlength="120" autocomplete="off" placeholder="I'll fix the login page by Friday" required><button>Cast on</button></div>
@@ -31,10 +35,6 @@
     <label for="repo-list">Repositories Granny may read</label>
     <div class="line"><input id="repo-list" autocomplete="off" placeholder="you/app, you/site"><button>Save</button></div>
   </form>
-  <section id="time" class="card">
-    <label for="weeks">Ignore everything for <output id="weeks-out">0 days</output></label>
-    <input id="weeks" type="range" min="0" max="28" value="0">
-  </section>
   <section id="detail" class="card detail" hidden aria-live="polite"></section>
   <section class="card">
     <h2>The wool basket</h2>
