@@ -12,10 +12,9 @@ mkdir -p "$HOME/granny-purl"
 tar xzf /tmp/granny.tgz -C "$HOME/granny-purl"
 node --version
 start="$HOME/granny-purl/scripts/start.sh"
-if sprite-env services list 2>/dev/null | grep -q "granny"; then sprite-env services restart granny
-else sprite-env services create granny --cmd /bin/sh --args "$start" --http-port 8080 \
-  || sprite-env service register http --port 8080 --protocol http -- /bin/sh "$start"
-fi
+# The address of a Sprite serves the service called "http" on port 8080.
+sprite-env services create http --port 8080 --protocol http --restart always -- /bin/sh "$start"
+sprite-env services restart http
 sleep 3
 curl -sS http://127.0.0.1:8080/api/health'
 echo
