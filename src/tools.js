@@ -50,14 +50,11 @@ const BROKEN = /\b(fix|fixes|crash\w*|bug\w*|broken|fail\w*|error\w*|clos(es|ing
 export function grounded(text, facts) {
   const stems = (t) => (String(t).toLowerCase().match(/[a-z]{4,}/g) || []).map((w) => w.slice(0, 5));
   const known = new Set(stems(facts)), said = stems(text).filter((w) => !/^(make|with|that|this|when|from|will|have|they|their|there|people|peopl|been|still|into|every|user|users|don|does|doesn|isn|until|more|work|works|using|once|it)$/.test(w));
-  return !said.length || said.filter((w) => known.has(w)).length / said.length >= 0.6;
+  return !strayed(String(text), facts) && (!said.length || said.filter((w) => known.has(w)).length / said.length >= 0.6);
 }
 
-// Shown to her for the tone. Repeating them back is not allowed.
-export const EXAMPLES = ['Still no brakes on that bicycle. The cat has stopped lending it to friends.', 'You promised a fence, dear. The goats have sent a thank you card.', 'I knitted your piano lessons a little scarf. It plays better than you do.'];
-const runs = (t, n = 5) => { const w = t.toLowerCase().match(/[a-z']+/g) || []; return w.slice(n - 1).map((_, i) => w.slice(i, i + n).join(' ')); };
-const known = new Set(EXAMPLES.flatMap((t) => runs(t)));
-export const copied = (text) => runs(text).some((r) => known.has(r));
+// Small models now and then slip into another alphabet.
+export const strayed = (text, facts = '') => /[^\u0000-\u024f\u2000-\u206f]/.test(text.replace(/\p{Extended_Pictographic}/gu, '')) && !/[^\u0000-\u024f\u2000-\u206f]/.test(String(facts).replace(/\p{Extended_Pictographic}|\ufe0f/gu, ''));
 
 export function makeTools({ state, github, now, userMessage = null, newLimit = 4 }) {
   const seen = new Map();
@@ -137,7 +134,7 @@ export function makeTools({ state, github, now, userMessage = null, newLimit = 4
       if (said >= 1) return { refused: 'You have had your say.' };
       const lie = madeUp(String(text || ''), `${facts.get(id) || shown} ${userMessage || ''}`);
       if (lie) return { refused: `You were never shown "${lie}". Say it again without it.`, scolded: ++scolded };
-      if (copied(String(text || ''))) return { refused: 'That was one of the examples. Use your own words.', scolded: ++scolded };
+      if (strayed(String(text || ''), userMessage || '')) return { refused: 'Say it again in plain English.', scolded: ++scolded };
       said++;
       say(state, whole(text), now);
       return { said: true };

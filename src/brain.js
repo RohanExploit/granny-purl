@@ -3,7 +3,6 @@
 import { fork } from 'node:child_process';
 import fs from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { EXAMPLES } from './tools.js';
 
 const WORKER = fileURLToPath(new URL('./brain-worker.js', import.meta.url));
 
@@ -48,7 +47,7 @@ export function choices(messages) {
   const plain = [...patches.keys()].filter((p) => !stepped.has(p));
   const step = plain.length && !stepped.size ? act('suggest_step', { patch: { enum: plain }, step: text(160) }) : null;
   if (!told && step) return [step];
-  const say = act('say', patches.size ? { patch: { enum: [...patches.keys()] }, text: text(200) } : { text: text(200) });
+  const say = act('say', patches.size ? { patch: { enum: [...patches.keys()] }, text: text(170) } : { text: text(170) });
   if (!told) return [say];
   const list = [];
   if (!used.cast_on) list.push(act('cast_on', { source: { enum: ['said'] }, promise: text(70) }));
@@ -67,7 +66,7 @@ export function briefing(messages, list) {
     cast_on: () => (m.looked ? `Now cast_on this one only: "${m.looked.title}" in ${m.looked.repository}. "why" is one plain sentence on what this changes for whoever uses ${m.looked.repository}, taken from what you just read and nothing else. "promise" is what the title promises, in under ten simple words.${m.looked.kind === 'pull request' ? ' The work is written, but nobody has checked it and merged it yet.' : ''}` : 'cast_on: if they made a new promise. "promise" is their promise in under ten words.'),
     unravel: () => 'unravel: only if they say that patch is finished.',
     suggest_step: () => `suggest_step: choose the patch where 15 minutes would help most. "step" starts with a verb and says exactly what to open or try first. A pull request is waiting to be read, tried and merged.\nPatches:\n${known}`,
-    say: () => `say: one or two short sentences to the person you look after, spoken as a grandmother, about one patch. Name the real thing that is unfinished, then add something silly about ${m.mind || 'the cat'}. The joke is on the work, never on the person. ${m.used.say ? 'Start again with a completely different sentence.' : `The tone, on other subjects: ${EXAMPLES.map((e) => `"${e}"`).join(' ')} Do not reuse those.`}${known ? `\nPatches:\n${known}` : ''}`,
+    say: () => `say: two short sentences to the person you look after, spoken as a grandmother, about one patch. First name the real thing that is still not finished, without guessing at what is wrong with it. Then one short, silly, homely result of the waiting, about ${m.mind || 'the cat'}. The joke is on the work, never on the person.${m.used.say ? ' Start again with completely different sentences.' : ''}${known ? `\nPatches:\n${known}` : ''}`,
   };
   return `${list.length > 1 ? 'Choose the one move that fits now. ' : ''}${list.map((c) => about[c.properties.tool.const]()).join('\n')}\nAnswer as JSON.`;
 }

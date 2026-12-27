@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { choices, briefing, localBrain } from '../src/brain.js';
-import { spread, madeUp, whole, copied, grounded, plainTitle } from '../src/tools.js';
+import { spread, madeUp, whole, strayed, grounded, plainTitle } from '../src/tools.js';
 import { EventEmitter } from 'node:events';
 
 const call = (id, name, args = {}) => ({ role: 'assistant', content: '', tool_calls: [{ id, function: { name, arguments: JSON.stringify(args) } }] });
@@ -32,9 +32,10 @@ test('when someone talks to her she may cast on, unravel, or answer', () => {
   assert.deepEqual(names(told), ['cast_on', 'unravel', 'suggest_step', 'say']);
   assert.deepEqual(choices(told)[0].properties.source.enum, ['said']);
 });
-test('the examples are for tone only', () => {
-  assert.equal(copied('The cat has stopped lending it to friends, you know.'), true);
-  assert.equal(copied('That login page still falls over. The cat is embarrassed.'), false);
+test('another alphabet is noticed, unless the work uses it', () => {
+  assert.equal(strayed('decline when there is no\u7b54\u6848', 'Answer questions'), true);
+  assert.equal(strayed('\u7b54\u6848', 'about \u7b54\u6848'), false);
+  assert.equal(strayed('Well done, dear \ud83c\udf84 \u2014 it\u2019s off the needles', ''), false);
 });
 test('with nothing to do she can still speak', () => {
   assert.deepEqual(names([...start, call('1', 'list_work'), { role: 'tool', tool_call_id: '1', content: '{"not_knitted_yet":[],"patches":[]}' }]), ['say']);
