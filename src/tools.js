@@ -15,9 +15,10 @@ export const TOOLS = [
   fn('say', 'Say one line to the person, at most 200 characters. Do this last.', { patch: str('Optional id of the patch you are talking about'), text: str('What you say') }, ['text']),
 ];
 
-// The quietest work from every repository in turn, people's work before bots',
+// The quietest work from every repository in turn, never a bot's while a person's is waiting,
 // broken things before new things, so one busy repository can't fill the whole basket.
-export function spread(items, limit = 14) {
+export function spread(all, limit = 14) {
+  const people = all.filter((i) => !i.byBot), items = people.length ? people : all; // bots only when there is nothing else
   const piles = new Map();
   for (const i of [...items].sort((a, b) => Boolean(a.byBot) - Boolean(b.byBot) || BROKEN.test(b.title) - BROKEN.test(a.title) || a.updatedAt - b.updatedAt)) piles.set(i.repo, [...(piles.get(i.repo) || []), i]);
   const out = [];
@@ -40,7 +41,10 @@ export function whole(text) {
 export function madeUp(text, shown) {
   const month = text.match(MONTHS)?.[0];
   if (month && !shown.toLowerCase().includes(month.toLowerCase())) return month;
-  return (text.match(/\d+/g) || []).find((n) => !new RegExp(`(?<!\\d)${n}(?!\\d)`).test(shown)) || null;
+  const known = shown.replace(/#\d+/g, ' '); // an issue number is not a fact about time
+  const span = [...text.matchAll(/(\d+)\s+(day|week|month|year)/gi)].find(([s]) => !new RegExp(`(?<!\\d)${s}`, 'i').test(known));
+  if (span) return `${span[0]}s`;
+  return (text.replace(/#\d+/g, ' ').match(/\d+/g) || []).find((n) => !new RegExp(`(?<!\\d)${n}(?!\\d)`).test(known)) || null;
 }
 
 export const plainTitle = (title) => clean(title.replace(/^\W*(\[[^\]]*\]|\w+(\([^)]*\))?:)\s*/, '')) || title;
@@ -80,9 +84,10 @@ export function makeTools({ state, github, now, userMessage = null, newLimit = 4
         not_knitted_yet: spread(items.filter((i) => !knitted.has(i.id)))
           .map((i) => ({ source: i.id, kind: i.kind, title: i.title, open_for: wait(Math.floor((now - i.createdAt) / 864e5)), untouched_for: wait(Math.floor((now - i.updatedAt) / 864e5)) })),
         patches: state.promises.filter((p) => p.status === 'open')
-          .map((p) => ({ patch: p.id, promise: p.text, days_old: Math.floor(ageDays(p, now)), looks: STAGES[stage(p, now)], due: p.due ? new Date(p.due).toISOString().slice(0, 10) : null, next_step: p.step || null })),
+          .map((p) => ({ patch: p.id, promise: p.text, open_for: wait(Math.floor(ageDays(p, now))), looks: STAGES[stage(p, now)], due: p.due ? new Date(p.due).toISOString().slice(0, 10) : null, next_step: p.step || null })),
       };
       shown = JSON.stringify(view);
+      for (const p of view.patches) facts.set(p.patch, JSON.stringify(p));
       return view;
     },
     async look_closer({ source }) {

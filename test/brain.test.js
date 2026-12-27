@@ -55,10 +55,12 @@ test('no model file means no local brain, and a dead model is reported', async (
 test('one busy repository can not fill the basket, and bots come last', () => {
   const items = [1, 2, 3].map((n) => ({ id: n, repo: 'a/busy', updatedAt: n })).concat({ id: 9, repo: 'a/quiet', updatedAt: 50 }, { id: 5, repo: 'a/busy', updatedAt: 0, byBot: true });
   assert.deepEqual(spread(items, 4).map((i) => i.id), [1, 9, 2, 3]);
+  assert.deepEqual(spread([{ id: 5, repo: 'a/b', updatedAt: 0, byBot: true }]).map((i) => i.id), [5]);
 });
 test('she can not make up a month or a number, or stop mid-sentence', () => {
   assert.equal(madeUp('Waiting since March, dear', 'open for 3 weeks'), 'March');
   assert.equal(madeUp('I gave it 40 buttons', '4 weeks, #140'), '40');
+  assert.equal(madeUp('Seven? No, 7 weeks', 'gh:a/b#7 open for 1 days'), '7 weeks');
   assert.equal(madeUp('It may be 3 weeks', 'open for 3 weeks'), null);
   assert.equal(whole('That one still crashes, dear. I have giv'), 'That one still crashes, dear.');
 });
