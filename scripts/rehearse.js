@@ -10,7 +10,7 @@ for (let i = 0; i < (Number(process.argv[2]) || 2); i++) {
   const chat = localBrain({ modelPath: `${process.env.HOME}/models/granny.gguf` });
   const state = emptyState();
   const start = Date.now();
-  const report = await sit({ state, github, chat, maxCalls: chat.calls });
+  const report = await sit({ state, github, chat, maxCalls: chat.calls, log: (name, args, out) => { if (out.refused) console.log(`  (${name} refused: ${args.text || ''} -> ${out.refused})`); } });
   chat.stop();
   console.log(`\n--- ${i + 1}: ${report.calls} moves, ${Math.round((Date.now() - start) / 1000)}s ${report.problems}`);
   for (const p of state.promises) console.log(`* ${p.id.split('/')[1]} | ${p.text}\n   why: ${p.why}${p.step ? `\n   step: ${p.step}` : ''}`);
