@@ -47,7 +47,9 @@ export function choices(messages) {
   if (!told && look && patches.size < 3) return [look]; // a bare sweater comes first
   // After that the sweater grows by one a day, until it is full.
   if (!told && look && patches.size < SLOTS && !used.look_closer) return [look];
-  const plain = [...patches.keys()].filter((p) => !stepped.has(p));
+  // A step for something she has just read, or else for a patch that has none yet.
+  const bare = [...patches.keys()].filter((p) => !stepped.has(p) && !patches.get(p).next_step), read = bare.filter((p) => patches.get(p).about);
+  const plain = read.length ? read : bare;
   const step = plain.length && !stepped.size ? act('suggest_step', { patch: { enum: plain }, step: text(160) }) : null;
   if (!told && step) return [step];
   const say = act('say', patches.size ? { patch: { enum: [...patches.keys()] }, text: text(170) } : { text: text(170) });
@@ -69,7 +71,7 @@ export function briefing(messages, list) {
     cast_on: () => (m.looked ? `Now cast_on this one only: "${m.looked.title}" in ${m.looked.repository}. "why" is one plain sentence on what this changes for whoever uses ${m.looked.repository}, taken from what you just read and nothing else. "promise" is what the title promises, in under ten simple words.${m.looked.kind === 'pull request' ? ' The work is written, but nobody has checked it and merged it yet.' : ''}` : 'cast_on: if they made a new promise. "promise" is their promise in under ten words.'),
     unravel: () => 'unravel: only if they say that patch is finished.',
     suggest_step: () => `suggest_step: choose the patch where 15 minutes would help most. "step" starts with a verb and says exactly what to open or try first. A pull request is waiting to be read, tried and merged.\nPatches:\n${known}`,
-    say: () => `say: two short sentences, at most 14 words each, to the person you look after, spoken as a grandmother, about one patch. First name the real thing that is still not finished, without guessing at what is wrong with it. Then one short, silly, homely result of the waiting, about ${m.mind || 'the cat'}. The joke is on the work, never on the person.${m.used.say ? ' Start again with completely different sentences.' : ''}${known ? `\nPatches:\n${known}` : ''}`,
+    say: () => `say: two short sentences, at most 14 words each, to the person you look after, spoken by you, their grandmother, about one patch. "I" is you, "you" is them. First name the real thing that is still not finished, without guessing at what is wrong with it. Then one short, silly, homely result of the waiting, about ${m.mind || 'my cat'}. The joke is on the work, never on the person.${m.used.say ? ' Start again with completely different sentences.' : ''}${known ? `\nPatches:\n${known}` : ''}`,
   };
   return `${list.length > 1 ? 'Choose the one move that fits now. ' : ''}${list.map((c) => about[c.properties.tool.const]()).join('\n')}\nAnswer as JSON.`;
 }
