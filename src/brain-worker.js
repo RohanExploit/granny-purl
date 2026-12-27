@@ -13,7 +13,7 @@ process.on('message', async ({ messages, choices, briefing }) => {
     session ??= new LlamaChatSession({ contextSequence: context.getSequence(), systemPrompt: system?.content, chatWrapper: new QwenChatWrapper({ thoughts: 'discourage' }) });
     const text = messages.filter((m) => m.role !== 'system').map((m) => (m.role === 'tool' ? `Tool result: ${m.content}` : m.content)).join('\n\n');
     const grammar = await llama.createGrammarForJsonSchema(choices.length > 1 ? { oneOf: choices } : choices[0]);
-    const reply = await session.prompt(`${text}\n\n${briefing}`, { grammar, maxTokens: 220, temperature: 0.7, topP: 0.9 });
+    const reply = await session.prompt(`${text}\n\n${briefing}`, { grammar, maxTokens: 220, temperature: choices.length === 1 && choices[0].properties.tool.const === 'say' ? 1 : 0.7, topP: 0.9 });
     console.log(`thought for ${((Date.now() - started) / 1000).toFixed(1)}s`);
     process.send({ answer: grammar.parse(reply) });
   } catch (error) { process.send({ error: error.message }); }

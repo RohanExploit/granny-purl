@@ -62,7 +62,7 @@ export async function sit({ state, github, chat, now = Date.now(), userMessage =
           log(call.function?.name, args, result);
           messages.push({ role: 'tool', tool_call_id: call.id, content: JSON.stringify(result) });
         }
-        if (tools.stats().said || tools.stats().scolded > 1) break;
+        if (tools.stats().said || tools.stats().scolded > 2) break;
       }
     } catch (e) { report.problems.push(clean(e.message)); }
   }

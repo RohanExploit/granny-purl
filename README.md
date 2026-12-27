@@ -12,7 +12,7 @@ Granny Purl is a personal agent that lives on a [Fly.io Sprite](https://fly.io/s
 ## How it works
 
 ```
-schedule or visit -> Granny (model loop, 11 moves at most)
+schedule or visit -> Granny (model loop, 12 moves at most)
                        |  tools: list_work, look_closer, cast_on, unravel, suggest_step, say
                        v
               checks in plain code -> stitch log on disk -> sweater drawn from the log

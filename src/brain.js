@@ -41,7 +41,9 @@ export function choices(messages) {
   if (!used.list_work) return [act('list_work')];
   // One thing at a time: open it, then write about that one and no other.
   if (looked) return [act('cast_on', { source: { enum: [looked.source] }, why: text(160), promise: text(70) })];
-  const look = sources.size && (used.look_closer || 0) < 3 ? act('look_closer', { source: { enum: [...sources.keys()] } }) : null;
+  const repo = (id) => id.replace(/#\d+$/, ''), taken = new Set([...patches.keys()].map(repo));
+  const fresh = [...sources.keys()].filter((s) => !taken.has(repo(s))); // a different repository each time, while there is one
+  const look = sources.size && (used.look_closer || 0) < 3 ? act('look_closer', { source: { enum: fresh.length ? fresh : [...sources.keys()] } }) : null;
   if (!told && look && patches.size < 3) return [look]; // a bare sweater comes first
   const plain = [...patches.keys()].filter((p) => !stepped.has(p));
   const step = plain.length && !stepped.size ? act('suggest_step', { patch: { enum: plain }, step: text(160) }) : null;
@@ -61,11 +63,11 @@ export function briefing(messages, list) {
   const known = [...m.patches].map(([id, p]) => `- ${id}: ${p.kind ? `(${p.kind}) ` : ''}${p.title || p.promise}${p.about ? `. ${p.about.slice(0, 260)}` : ''}${p.untouched_for ? ` (untouched for ${p.untouched_for})` : ''}`).join('\n');
   const about = {
     list_work: () => 'Look at what there is with list_work.',
-    look_closer: () => 'Pick the one that would matter most to a real person if it were finished, and open it with look_closer. Broken things before new things. Prefer a repository you have not opened yet.',
+    look_closer: () => 'Pick the one that would matter most to a real person if it were finished, and open it with look_closer. Broken things before new things.',
     cast_on: () => (m.looked ? `Now cast_on this one only: "${m.looked.title}" in ${m.looked.repository}. "why" is one plain sentence on what this changes for whoever uses ${m.looked.repository}, taken from what you just read and nothing else. "promise" is what the title promises, in under ten simple words.${m.looked.kind === 'pull request' ? ' The work is written, but nobody has checked it and merged it yet.' : ''}` : 'cast_on: if they made a new promise. "promise" is their promise in under ten words.'),
     unravel: () => 'unravel: only if they say that patch is finished.',
     suggest_step: () => `suggest_step: choose the patch where 15 minutes would help most. "step" starts with a verb and says exactly what to open or try first. A pull request is waiting to be read, tried and merged.\nPatches:\n${known}`,
-    say: () => `say: one or two short sentences to the person you look after, spoken as a grandmother, about one patch. Name the real thing that is unfinished, then add something silly about ${m.mind || 'the cat'}. The joke is on the work, never on the person. The tone, on other subjects: ${EXAMPLES.map((e) => `"${e}"`).join(' ')} Do not reuse those.${known ? `\nPatches:\n${known}` : ''}`,
+    say: () => `say: one or two short sentences to the person you look after, spoken as a grandmother, about one patch. Name the real thing that is unfinished, then add something silly about ${m.mind || 'the cat'}. The joke is on the work, never on the person. ${m.used.say ? 'Start again with a completely different sentence.' : `The tone, on other subjects: ${EXAMPLES.map((e) => `"${e}"`).join(' ')} Do not reuse those.`}${known ? `\nPatches:\n${known}` : ''}`,
   };
   return `${list.length > 1 ? 'Choose the one move that fits now. ' : ''}${list.map((c) => about[c.properties.tool.const]()).join('\n')}\nAnswer as JSON.`;
 }
@@ -90,5 +92,5 @@ export function localBrain({ modelPath, spawn = fork, timeout = 240000 }) {
     const { tool, ...args } = answer;
     return { content: '', tool_calls: [{ id: `own-${++n}`, type: 'function', function: { name: tool, arguments: JSON.stringify(args) } }] };
   }
-  return Object.assign(chat, { stop, calls: 11 });
+  return Object.assign(chat, { stop, calls: 12 });
 }
