@@ -5,4 +5,6 @@ umask 077
 mkdir -p data
 [ -s data/passphrase ] || node -e "process.stdout.write(require('crypto').randomBytes(9).toString('base64url'))" > data/passphrase
 [ -s "$HOME/models/granny.gguf" ] && export GRANNY_MODEL_FILE="$HOME/models/granny.gguf"
+[ -s data/repos ] && export GRANNY_REPOS="$(cat data/repos)"
+export GRANNY_LOG=yes
 GRANNY_PASSPHRASE="$(cat data/passphrase)" exec node src/server.js
