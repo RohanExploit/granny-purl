@@ -32,13 +32,15 @@ export function choices(messages) {
   const told = messages.some((m) => m.role === 'user' && m.content.includes('The person just told you'));
   const list = [];
   const places = [...sources.keys(), ...(told && !used.cast_on ? ['said'] : [])];
-  if (places.length && (used.cast_on || 0) < 3) list.push(act('cast_on', { source: { enum: places }, why: text(120), promise: text(70) }));
+  if (places.length && (used.cast_on || 0) < 3) list.push(act('cast_on', { source: { enum: places }, why: text(160), promise: text(70) }));
   // A bare sweater comes first: three patches before anything else.
   if (!told && list.length && already + (used.cast_on || 0) < 3) return list;
+  // Then one useful step, and only then the gossip.
+  if (!told && patches.size && !used.suggest_step) return [act('suggest_step', { patch: { enum: [...patches] }, step: text(160) })];
   if (told && patches.size && (used.unravel || 0) < 2) list.push(act('unravel', { patch: { enum: [...patches] } }));
-  if (patches.size && (used.suggest_step || 0) < 2) list.push(act('suggest_step', { patch: { enum: [...patches] }, step: text(120) }));
+  if (patches.size && (used.suggest_step || 0) < 2) list.push(act('suggest_step', { patch: { enum: [...patches] }, step: text(160) }));
   const busy = used.cast_on || used.suggest_step || used.unravel;
-  if (busy || !list.length || told) list.push(act('say', { text: text(180) }));
+  if (busy || !list.length || told) list.push(act('say', { text: text(200) }));
   return list;
 }
 
