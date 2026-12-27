@@ -16,10 +16,10 @@ export const TOOLS = [
 ];
 
 // The quietest work from every repository in turn, people's work before bots',
-// so one busy repository can't fill the whole basket.
+// broken things before new things, so one busy repository can't fill the whole basket.
 export function spread(items, limit = 14) {
   const piles = new Map();
-  for (const i of [...items].sort((a, b) => Boolean(a.byBot) - Boolean(b.byBot) || a.updatedAt - b.updatedAt)) piles.set(i.repo, [...(piles.get(i.repo) || []), i]);
+  for (const i of [...items].sort((a, b) => Boolean(a.byBot) - Boolean(b.byBot) || BROKEN.test(b.title) - BROKEN.test(a.title) || a.updatedAt - b.updatedAt)) piles.set(i.repo, [...(piles.get(i.repo) || []), i]);
   const out = [];
   for (let n = 0; out.length < limit && [...piles.values()].some((p) => p.length > n); n++) for (const p of piles.values()) if (p[n] && out.length < limit) out.push(p[n]);
   return out;
@@ -41,6 +41,16 @@ export function madeUp(text, shown) {
   const month = text.match(MONTHS)?.[0];
   if (month && !shown.toLowerCase().includes(month.toLowerCase())) return month;
   return (text.match(/\d+/g) || []).find((n) => !new RegExp(`(?<!\\d)${n}(?!\\d)`).test(shown)) || null;
+}
+
+export const plainTitle = (title) => clean(title.replace(/^\W*(\[[^\]]*\]|\w+(\([^)]*\))?:)\s*/, '')) || title;
+const BROKEN = /\b(fix|fixes|crash\w*|bug\w*|broken|fail\w*|error\w*|clos(es|ing) at|not working|leak\w*|security|vulnerab\w*)\b/i;
+
+// Most of the longer words she writes about a piece of work must come from that work.
+export function grounded(text, facts) {
+  const stems = (t) => (String(t).toLowerCase().match(/[a-z]{4,}/g) || []).map((w) => w.slice(0, 5));
+  const known = new Set(stems(facts)), said = stems(text).filter((w) => !/^(make|with|that|this|when|from|will|have|they|their|there|people|peopl|been|still|into|every|user|users|don|does|doesn|isn|until|more|work|works|using|once|it)$/.test(w));
+  return !said.length || said.filter((w) => known.has(w)).length / said.length >= 0.6;
 }
 
 // Shown to her for the tone. Repeating them back is not allowed.
@@ -90,7 +100,8 @@ export function makeTools({ state, github, now, userMessage = null, newLimit = 4
       if (added >= newLimit) return { refused: 'That is enough new patches for one sitting.' };
       const dueAt = /^\d{4}-\d{2}-\d{2}$/.test(due || '') && !Number.isNaN(Date.parse(due)) ? Date.parse(due) + 864e5 - 1 : null;
       let made;
-      const reason = why && !madeUp(why, facts.get(source) || shown) ? whole(why) : '';
+      const known = facts.get(source);
+      const reason = why && !madeUp(why, known || shown) && (!known || grounded(why, known)) ? whole(why) : '';
       if (source === 'said') {
         if (!userMessage) return { refused: 'Nobody told you anything today.' };
         const text = clean(promise);
@@ -99,7 +110,7 @@ export function makeTools({ state, github, now, userMessage = null, newLimit = 4
       } else {
         const item = seen.get(source);
         if (!item) return { refused: 'No such source. Use an id from list_work.' };
-        made = castOn(state, { id: item.id, text: clean(promise) || item.title, source: { kind: 'github', repo: item.repo, number: item.number, url: item.url, title: item.title }, due: dueAt, createdAt: item.createdAt, why: reason }, now);
+        made = castOn(state, { id: item.id, text: !known || grounded(promise, known) ? clean(promise) || item.title : plainTitle(item.title), source: { kind: 'github', repo: item.repo, number: item.number, url: item.url, title: item.title }, due: dueAt, createdAt: item.createdAt, why: reason }, now);
       }
       if (!made) return { refused: 'That one is already on the sweater.' };
       added++;

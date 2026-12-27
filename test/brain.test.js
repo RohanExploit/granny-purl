@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { choices, briefing, localBrain } from '../src/brain.js';
-import { spread, madeUp, whole, copied } from '../src/tools.js';
+import { spread, madeUp, whole, copied, grounded, plainTitle } from '../src/tools.js';
 import { EventEmitter } from 'node:events';
 
 const call = (id, name, args = {}) => ({ role: 'assistant', content: '', tool_calls: [{ id, function: { name, arguments: JSON.stringify(args) } }] });
@@ -53,4 +53,11 @@ test('she can not make up a month or a number, or stop mid-sentence', () => {
   assert.equal(madeUp('I gave it 40 buttons', '4 weeks, #140'), '40');
   assert.equal(madeUp('It may be 3 weeks', 'open for 3 weeks'), null);
   assert.equal(whole('That one still crashes, dear. I have giv'), 'That one still crashes, dear.');
+});
+test('what she writes about a piece of work has to come from it', () => {
+  const facts = 'Add 3D contribution graph and nightly workflow for the profile page';
+  assert.equal(grounded('Make the map load on slow phones', facts), false);
+  assert.equal(grounded('Show a 3D graph of contributions, drawn nightly', facts), true);
+  assert.equal(plainTitle('⚡ Bolt: Faster cache'), 'Faster cache');
+  assert.equal(plainTitle('[WIP] Look for problems'), 'Look for problems');
 });
