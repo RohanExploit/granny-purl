@@ -61,7 +61,7 @@ export async function createApp({ env = process.env, fetchFn = fetch, clock = Da
 
   const view = () => ({
     now: clock(), seed: state.seed, commitDays: state.commitDays, sayings: state.sayings.slice(-6), lastRun: state.lastRun, repos: reading(),
-    promises: state.promises.filter((p) => p.status !== 'dropped').map(({ id, text, source, due, motif, slot, status, createdAt, doneAt, step }) => ({ id, text, source, due, motif, slot, status, createdAt, doneAt, step })),
+    promises: state.promises.filter((p) => p.status !== 'dropped').map(({ id, text, source, due, motif, slot, status, createdAt, doneAt, step, why }) => ({ id, text, source, due, motif, slot, status, createdAt, doneAt, step, why })),
   });
 
   const isOwner = (req) => {

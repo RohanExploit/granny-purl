@@ -27,7 +27,7 @@ export function githubReader({ base, repos, user, fetchFn = fetch }) {
   }
   const shape = (repo, item) => ({
     id: `gh:${repo}#${item.number}`, repo, number: item.number, kind: item.pull_request ? 'pull request' : 'issue',
-    title: clean(item.title), url: `https://github.com/${repo}/${item.pull_request ? 'pull' : 'issues'}/${item.number}`,
+    title: clean(item.title), about: clean(String(item.body || '').replace(/<!--[\s\S]*?-->|[#*`>|_\[\]]|https?:\/\/\S+/g, ' '), 160), byBot: item.user?.type === 'Bot', url: `https://github.com/${repo}/${item.pull_request ? 'pull' : 'issues'}/${item.number}`,
     createdAt: Date.parse(item.created_at) || 0, updatedAt: Date.parse(item.updated_at) || 0,
     state: item.state === 'open' ? 'open'
       : item.pull_request ? (item.pull_request.merged_at ? 'finished' : 'dropped')

@@ -33,14 +33,14 @@ export function assignSlots(state) {
   }
 }
 
-export function castOn(state, { id, text, source, due = null, createdAt }, now) {
+export function castOn(state, { id, text, source, due = null, createdAt, why = '' }, now) {
   if (state.promises.some((p) => p.id === id && p.status === 'open')) return null;
   const old = state.promises.findIndex((p) => p.id === id);
   if (old >= 0) state.promises.splice(old, 1); // reopened work goes back on the needles
   const used = new Set(state.promises.filter((p) => p.status === 'open').map((p) => p.motif));
   let motif = motifFor(id);
   for (let i = 0; used.has(motif) && i < 24; i++) motif = motifFor(`${id}#${i}`);
-  const promise = { id, text: clean(text), source, due, motif, slot: -1, status: 'open', createdAt: Math.min(createdAt ?? now, now), step: '' };
+  const promise = { id, text: clean(text), source, due, motif, slot: -1, status: 'open', createdAt: Math.min(createdAt ?? now, now), step: '', why: clean(why, 160) };
   state.promises.push(promise);
   assignSlots(state);
   return promise;

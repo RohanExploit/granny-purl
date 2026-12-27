@@ -28,10 +28,13 @@ export function choices(messages) {
   const text = (maxLength) => ({ type: 'string', minLength: 3, maxLength });
   const act = (tool, properties = {}) => ({ type: 'object', properties: { tool: { const: tool }, ...properties }, required: ['tool', ...Object.keys(properties)], additionalProperties: false });
   if (!used.list_work) return [act('list_work')];
+  const already = messages.filter((m) => m.role === 'tool').flatMap((m) => JSON.parse(m.content).patches || []).length;
   const told = messages.some((m) => m.role === 'user' && m.content.includes('The person just told you'));
   const list = [];
   const places = [...sources.keys(), ...(told && !used.cast_on ? ['said'] : [])];
-  if (places.length && (used.cast_on || 0) < 3) list.push(act('cast_on', { source: { enum: places }, promise: text(70) }));
+  if (places.length && (used.cast_on || 0) < 3) list.push(act('cast_on', { source: { enum: places }, why: text(120), promise: text(70) }));
+  // A bare sweater comes first: three patches before anything else.
+  if (!told && list.length && already + (used.cast_on || 0) < 3) return list;
   if (told && patches.size && (used.unravel || 0) < 2) list.push(act('unravel', { patch: { enum: [...patches] } }));
   if (patches.size && (used.suggest_step || 0) < 2) list.push(act('suggest_step', { patch: { enum: [...patches] }, step: text(120) }));
   const busy = used.cast_on || used.suggest_step || used.unravel;

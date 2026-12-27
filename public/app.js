@@ -44,6 +44,7 @@ function detail() {
   if (!p) return;
   const motif = MOTIFS[p.motif]?.label || 'mystery';
   const kids = [el('h2', { textContent: p.text }), el('p', { textContent: `${days(ageDays(p, now()))}, ${STAGES[stage(p, now())]}. The pattern is "${motif}".` })];
+  if (p.why) kids.push(el('p', { textContent: `Why Granny picked it: ${p.why}` }));
   if (p.step) kids.push(el('p', { className: 'step', textContent: p.step }));
   if (p.source.kind === 'github') {
     const name = `${p.source.repo} #${p.source.number}`;
