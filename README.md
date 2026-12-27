@@ -56,7 +56,7 @@ node scripts/rehearse.js 3          # three sittings that save nothing
 | `GRANNY_GITHUB_URL`, `GRANNY_OPENROUTER_URL` | Optional. Found with `sprite-env connectors find`. |
 | `GRANNY_CHECKPOINTS` | `yes` takes a checkpoint before each daily run. |
 
-Schedule `npm run daily` once a day. If you don't, your first visit of the day does the same job.
+`sh scripts/schedule.sh` on the Sprite has her knit every morning and go back to sleep. Without it, your first visit of the day does the same job.
 
 ## Privacy
 
