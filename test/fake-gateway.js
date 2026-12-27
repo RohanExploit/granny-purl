@@ -1,5 +1,5 @@
 // Stands in for the Sprites gateway, so tests need no account and no network.
-export function fakeGateway({ issues = [], commits = [], script = [], down = {} } = {}) {
+export function fakeGateway({ issues = [], commits = [], script = [], down = {}, publicRepos = [] } = {}) {
   const seen = [];
   const json = (body, status = 200) => new Response(JSON.stringify(body), { status });
   const fetchFn = async (url, init = {}) => {
@@ -9,6 +9,8 @@ export function fakeGateway({ issues = [], commits = [], script = [], down = {} 
       if (down.github) return json({}, 502);
       const p = u.pathname.slice(7);
       if (p.endsWith('/commits')) return json(commits.map((d) => ({ commit: { author: { date: d } } })));
+      const repo = /^\/repos\/([^/]+\/[^/]+)$/.exec(p);
+      if (repo) return json({ private: !publicRepos.includes(repo[1]) });
       const one = /\/issues\/(\d+)$/.exec(p);
       if (one) { const i = issues.find((x) => x.number === Number(one[1])); return i ? json(i) : json({}, 404); }
       return json(issues.filter((i) => i.state === 'open'));

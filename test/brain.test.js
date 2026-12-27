@@ -22,10 +22,17 @@ test('on a bare sweater she opens one piece of work, then writes only about that
   assert.deepEqual(choices(cast)[0].properties.source.enum, ['gh:a/b#1']);
 });
 test('a full sweater gets one useful step, then the gossip, about patches that exist', () => {
+  const listed = [...start, ...did('1', 'list_work', {}, { not_knitted_yet: [], patches: [{ patch: 'said:7' }, { patch: 'said:8' }, { patch: 'said:9' }] })];
   assert.deepEqual(names(listed), ['suggest_step']);
   const after = [...listed, ...did('2', 'suggest_step', { patch: 'said:9', step: 'x' }, { pinned: 'said:9' })];
   assert.deepEqual(names(after), ['say']);
   assert.deepEqual(choices(after)[0].properties.patch.enum, ['said:7', 'said:8', 'said:9']);
+});
+test('a sweater with room grows by one patch a sitting', () => {
+  const start3 = [...start, ...did('1', 'list_work', {}, { not_knitted_yet: [{ source: 'gh:a/b#1' }, { source: 'gh:a/b#2' }], patches: [{ patch: 'gh:x/y#1' }, { patch: 'gh:x/y#2' }, { patch: 'gh:x/y#3' }] })];
+  assert.deepEqual(names(start3), ['look_closer']);
+  const done = [...start3, ...did('2', 'look_closer', { source: 'gh:a/b#1' }, { source: 'gh:a/b#1', about: 'x' }), ...did('3', 'cast_on', { source: 'gh:a/b#1' }, { knitted: 'gh:a/b#1' })];
+  assert.deepEqual(names(done), ['suggest_step']);
 });
 test('when someone talks to her she may cast on, unravel, or answer', () => {
   const told = [{ role: 'user', content: 'The person just told you: "I fixed the shed"' }, ...listed.slice(2)];

@@ -54,13 +54,14 @@ node scripts/rehearse.js 3          # three sittings that save nothing
 | `GRANNY_MODEL_FILE` | The model file. `scripts/start.sh` sets it once `get-brain.sh` has run. |
 | `GRANNY_MODELS` | Only without a model file, with OpenRouter connected. Defaults to `openrouter/free`. Paid models are refused unless `GRANNY_ALLOW_PAID=yes`. |
 | `GRANNY_GITHUB_URL`, `GRANNY_OPENROUTER_URL` | Optional. Found with `sprite-env connectors find`. |
+| `GRANNY_SHOW`, `GRANNY_OWNER` | `yes` and a first name put your sweater on the front page: only work from repositories GitHub says are public, never what you told her. |
 | `GRANNY_CHECKPOINTS` | `yes` takes a checkpoint before each daily run. |
 
 `sh scripts/schedule.sh` on the Sprite has her knit every morning and go back to sleep. Without it, your first visit of the day does the same job.
 
 ## Privacy
 
-The front page is a made-up person's sweater, and what visitors type stays in their tab. Your sweater needs the passphrase. She sends only GET requests to GitHub, only for the repositories you list.
+The front page has a made-up person's sweater to play with, and what visitors type stays in their tab. Your own sweater needs the passphrase, unless you choose to show the part made of public repositories. She sends only GET requests to GitHub, only for the repositories you list.
 With her own model, issue titles never leave the Sprite. With OpenRouter they go to the model you choose.
 
 She stops at 40 moves a day. With no model, she carries on with fixed rules and lines written in advance.

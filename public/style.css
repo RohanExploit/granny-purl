@@ -61,3 +61,8 @@ button.plain { color: var(--ink); background: #fff; }
   .card, .note { grid-column: 2; }
 }
 @media (prefers-reduced-motion: reduce) { *, *::before { animation-duration: .01s !important; animation-iteration-count: 1 !important; animation-delay: 0s !important; } .glow { opacity: .5; } }
+
+
+.which { margin-top: 18px; display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; }
+.which[hidden] { display: none; }
+.which button[aria-pressed="false"] { background: #fff; color: var(--ink); }

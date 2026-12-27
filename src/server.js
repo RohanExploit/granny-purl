@@ -9,7 +9,7 @@ import { findConnector, githubReader, openRouter, validRepo } from './connectors
 import { sit } from './agent.js';
 import { localBrain } from './brain.js';
 import { dayKey } from '../public/knit.js';
-import { pick } from '../public/lines.js';
+import { pick, LINES } from '../public/lines.js';
 
 const PUBLIC = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'public');
 const TYPES = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.svg': 'image/svg+xml' };
@@ -49,6 +49,10 @@ export async function createApp({ env = process.env, fetchFn = fetch, clock = Da
     try {
       report = await sit({ state, ...tools, now: clock(), userMessage, maxCalls: tools.chat?.calls || 6, dailyLimit: Number(env.GRANNY_DAILY_LIMIT) || 40, log: env.GRANNY_LOG ? (...a) => console.log(JSON.stringify(a)) : undefined });
     } finally { tools.chat?.stop?.(); }
+    if (tools.github && env.GRANNY_SHOW === 'yes') {
+      state.shown = [];
+      for (const repo of tools.github.allowed) if (await tools.github.isPublic(repo)) state.shown.push(repo);
+    }
     last = { github: Boolean(tools.github) && !report.problems.some((p) => /GitHub/.test(p)), model: report.model, calls: report.calls, problems: report.problems.length };
     for (const p of report.problems) console.error(p);
     store.save();
@@ -61,8 +65,20 @@ export async function createApp({ env = process.env, fetchFn = fetch, clock = Da
 
   const view = () => ({
     now: clock(), seed: state.seed, commitDays: state.commitDays, sayings: state.sayings.slice(-6), lastRun: state.lastRun, repos: reading(),
-    promises: state.promises.filter((p) => p.status !== 'dropped').map(({ id, text, source, due, motif, slot, status, createdAt, doneAt, step, why }) => ({ id, text, source, due, motif, slot, status, createdAt, doneAt, step, why })),
+    promises: state.promises.filter((p) => p.status !== 'dropped').map(({ id, text, source, due, motif, slot, status, createdAt, doneAt, step, stepHeard, why }) => ({ id, text, source, due, motif, slot, status, createdAt, doneAt, step, stepHeard, why })),
   });
+
+  // The sweater anyone may see: work from repositories GitHub calls public, and nothing the owner told her.
+  const showing = () => {
+    const may = new Set(state.shown || []), stock = new Set(Object.values(LINES).flat());
+    const promises = view().promises.filter((p) => p.source.kind === 'github' && may.has(p.source.repo)).map(({ due, stepHeard, step, ...p }) => ({ ...p, step: stepHeard ? '' : step }));
+    const ids = new Set(promises.map((p) => p.id));
+    return {
+      now: clock(), seed: state.seed, owner: clean(env.GRANNY_OWNER, 40), lastRun: state.lastRun, promises,
+      commitDays: reading().every((r) => may.has(r)) ? state.commitDays : [],
+      sayings: state.sayings.filter((s) => ids.has(s.about) || stock.has(s.text)).slice(-1).map(({ text, at }) => ({ text, at })),
+    };
+  };
 
   const isOwner = (req) => {
     const token = /(?:^|;\s*)granny=([a-f0-9]{64})/.exec(req.headers.cookie || '')?.[1];
@@ -113,6 +129,7 @@ export async function createApp({ env = process.env, fetchFn = fetch, clock = Da
       const report = await run();
       send(res, 200, { ...view(), finished: report.finished });
     },
+    'GET /api/showing': async (req, res) => (env.GRANNY_SHOW === 'yes' ? send(res, 200, showing()) : send(res, 404, { error: 'This one is private, dear.' })),
     // Yes-or-no facts for whoever looks after the machine. Nothing personal.
     'GET /api/health': async (req, res) => send(res, 200, { ok: true, ran: state.lastRun > 0, ...last }),
     'POST /api/daily': async (req, res) => send(res, 200, await daily()),
@@ -128,7 +145,7 @@ export async function createApp({ env = process.env, fetchFn = fetch, clock = Da
       const url = new URL(req.url, 'http://granny');
       const route = api[`${req.method} ${url.pathname}`];
       if (route) {
-        if (url.pathname === '/api/daily' ? !same(req.headers['x-granny-secret'] || '', secret) : !['/api/enter', '/api/health'].includes(url.pathname) && !isOwner(req)) return send(res, 401, { error: 'Granny does not know you.' });
+        if (url.pathname === '/api/daily' ? !same(req.headers['x-granny-secret'] || '', secret) : !['/api/enter', '/api/health', '/api/showing'].includes(url.pathname) && !isOwner(req)) return send(res, 401, { error: 'Granny does not know you.' });
         let body = {};
         if (req.method === 'POST') {
           if (!/^application\/json/.test(req.headers['content-type'] || '')) return send(res, 415, { error: 'JSON only.' });

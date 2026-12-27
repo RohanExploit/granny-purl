@@ -51,10 +51,10 @@ export function close(state, promise, status, evidence, now) {
   assignSlots(state);
 }
 
-export function say(state, text, now, by = 'granny') {
+export function say(state, text, now, about = null) {
   const line = clean(text, 200);
   if (!line) return;
-  state.sayings.push({ text: line, at: now, by });
+  state.sayings.push({ text: line, at: now, about });
   state.sayings = state.sayings.slice(-30);
 }
 

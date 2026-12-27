@@ -3,6 +3,7 @@
 import { fork } from 'node:child_process';
 import fs from 'node:fs';
 import { fileURLToPath } from 'node:url';
+import { SLOTS } from '../public/knit.js';
 
 const WORKER = fileURLToPath(new URL('./brain-worker.js', import.meta.url));
 
@@ -44,6 +45,8 @@ export function choices(messages) {
   const fresh = [...sources.keys()].filter((s) => !taken.has(repo(s))); // a different repository each time, while there is one
   const look = sources.size && (used.look_closer || 0) < 3 ? act('look_closer', { source: { enum: fresh.length ? fresh : [...sources.keys()] } }) : null;
   if (!told && look && patches.size < 3) return [look]; // a bare sweater comes first
+  // After that the sweater grows by one a day, until it is full.
+  if (!told && look && patches.size < SLOTS && !used.look_closer) return [look];
   const plain = [...patches.keys()].filter((p) => !stepped.has(p));
   const step = plain.length && !stepped.size ? act('suggest_step', { patch: { enum: plain }, step: text(160) }) : null;
   if (!told && step) return [step];

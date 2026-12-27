@@ -128,6 +128,7 @@ export function makeTools({ state, github, now, userMessage = null, newLimit = 4
       const p = patch(id);
       if (!p) return { refused: 'No such patch.' };
       p.step = clean(whole(step), 160);
+      p.stepHeard = Boolean(userMessage); // may carry what the owner said, so it stays private
       return { pinned: id };
     },
     async say({ patch: id, text }) {
@@ -136,7 +137,7 @@ export function makeTools({ state, github, now, userMessage = null, newLimit = 4
       if (lie) return { refused: `You were never shown "${lie}". Say it again without it.`, scolded: ++scolded };
       if (strayed(String(text || ''), userMessage || '')) return { refused: 'Say it again in plain English.', scolded: ++scolded };
       said++;
-      say(state, whole(text), now);
+      say(state, whole(text), now, !userMessage && patch(id) ? id : null);
       return { said: true };
     },
   };

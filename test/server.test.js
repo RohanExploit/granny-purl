@@ -76,3 +76,26 @@ test('the owner picks the repositories, and health tells strangers nothing perso
   assert.deepEqual(JSON.parse(health), { ok: true, ran: true, github: true, model: true, calls: 1, problems: 0 });
   assert.ok(!/Secret|me\/app/.test(health)); a.down();
 });
+
+test('the public sweater holds public work only, and nothing the owner said', async () => {
+  const g = fakeGateway({ issues: [issue(1, 'Fix login')], publicRepos: ['me/app'] });
+  const a = await up(g, { GRANNY_SHOW: 'yes', GRANNY_OWNER: 'Rohan', GRANNY_REPOS: 'me/app,me/secret' });
+  const look = async () => (await fetch(a.url + '/api/showing')).json();
+  assert.deepEqual((await look()).promises, []); // nothing before GitHub has said what is public
+  await a.run();
+  await a.run('I will call the bank about my loan');
+  const p = a.store.state.promises.find((x) => x.id === 'gh:me/app#1');
+  Object.assign(p, { step: 'Call the bank first', stepHeard: true });
+  a.store.state.sayings.push({ text: 'That loan, dear', at: 1, about: null });
+  assert.ok(a.store.state.promises.some((x) => x.source.repo === 'me/secret'));
+  const seen = await look();
+  assert.deepEqual(seen.promises.map((x) => x.id), ['gh:me/app#1']);
+  assert.doesNotMatch(JSON.stringify(seen), /bank|loan|secret|repos/);
+  assert.deepEqual(seen.commitDays, []);
+  a.down();
+});
+test('without permission there is no public sweater', async () => {
+  const a = await up(fakeGateway({ issues: [issue(1, 'Fix login')], publicRepos: ['me/app'] }));
+  await a.run();
+  assert.equal((await fetch(a.url + '/api/showing')).status, 404); a.down();
+});

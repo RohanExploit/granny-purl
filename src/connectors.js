@@ -44,6 +44,11 @@ export function githubReader({ base, repos, user, fetchFn = fetch }) {
       if (!allowed.includes(repo) || !Number.isInteger(number)) throw new Error('That repository is not on the list');
       return shape(repo, await get(`/repos/${repo}/issues/${number}`), 700);
     },
+    // Only a plain "private: false" counts as public.
+    async isPublic(repo) {
+      if (!allowed.includes(repo)) return false;
+      try { return (await get(`/repos/${repo}`)).private === false; } catch { return false; }
+    },
     async commitDays(sinceMs) {
       const days = new Set();
       const who = user ? `&author=${encodeURIComponent(user)}` : '';

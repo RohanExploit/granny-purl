@@ -8,6 +8,7 @@ import { castOn, finish } from './local.js';
 const $ = (id) => document.getElementById(id);
 const DAY = 86400000;
 const home = location.pathname === '/home';
+let real = null; // the owner's own sweater, when they let visitors see it
 let state, skip = 0, base = Date.now(), chosen = null, busy = false, n = 0;
 const now = () => base + skip * DAY;
 const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -33,7 +34,7 @@ function draw() {
 function choose(id, scroll) {
   chosen = id; detail();
   const p = state.promises.find((x) => x.id === id);
-  if (p && !home) speak(pick(stage(p, now()) || 'fresh', n++));
+  if (p && !home && !real) speak(pick(stage(p, now()) || 'fresh', n++));
   if (scroll || innerWidth < 900) $('detail').scrollIntoView({ behavior: calm ? 'auto' : 'smooth', block: 'nearest' });
 }
 
@@ -50,6 +51,7 @@ function detail() {
     const name = `${p.source.repo} #${p.source.number}`;
     kids.push(el('p', {}, p.source.url?.startsWith('https://github.com/') ? el('a', { href: p.source.url, target: '_blank', rel: 'noopener', textContent: name }) : `From ${name}`));
   }
+  if (real) return box.replaceChildren(...kids);
   const button = el('button', { type: 'button', textContent: 'I finished it', disabled: busy });
   button.onclick = () => finishIt(p.id);
   kids.push(button);
@@ -146,6 +148,25 @@ if (home) {
   draw();
   ask('/api/sweater').then(take).catch((e) => { speak(e.message); if (e.code === 401) door(); });
 } else {
-  state = demoState(base);
-  draw(); speak(state.sayings[0].text);
+  let theirs = null;
+  const show = (own) => {
+    real = own ? theirs : null; chosen = null; skip = 0; base = own ? theirs.now : Date.now();
+    $('weeks').value = 0; $('weeks-out').textContent = '0 days';
+    for (const id of ['time', 'tell']) $(id).hidden = own;
+    $('real').setAttribute('aria-pressed', own); $('play').setAttribute('aria-pressed', !own);
+    state = own ? theirs : demoState(base);
+    $('note').textContent = own
+      ? `A real sweater, knitted from ${theirs.owner || 'one person'}'s public GitHub projects. Granny last looked on ${new Date(theirs.lastRun).toLocaleDateString('en-GB', { day: 'numeric', month: 'long' })}. She can only read. Press a patch to see what was promised.`
+      : 'This sweater belongs to a made-up person. What you type stays in this tab.';
+    draw(); speak(state.sayings.at(-1)?.text || pick('fresh'));
+  };
+  $('real').onclick = () => show(true);
+  $('play').onclick = () => show(false);
+  show(false);
+  if (location.protocol.startsWith('http')) ask('/api/showing').then((data) => {
+    if (!data.promises.length) return;
+    theirs = data;
+    $('real').textContent = `${data.owner || 'A real person'}'s real sweater`;
+    $('which').hidden = false; show(true);
+  }).catch(() => {});
 }
