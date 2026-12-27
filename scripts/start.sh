@@ -4,4 +4,5 @@ cd "$(dirname "$0")/.." || exit 1
 umask 077
 mkdir -p data
 [ -s data/passphrase ] || node -e "process.stdout.write(require('crypto').randomBytes(9).toString('base64url'))" > data/passphrase
+[ -s "$HOME/models/granny.gguf" ] && export GRANNY_MODEL_FILE="$HOME/models/granny.gguf"
 GRANNY_PASSPHRASE="$(cat data/passphrase)" exec node src/server.js

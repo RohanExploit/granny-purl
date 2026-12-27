@@ -7,6 +7,7 @@ import { fileURLToPath } from 'node:url';
 import { openStore, close, say, clean } from './store.js';
 import { findConnector, githubReader, openRouter, validRepo } from './connectors.js';
 import { sit } from './agent.js';
+import { localBrain } from './brain.js';
 import { dayKey } from '../public/knit.js';
 import { pick } from '../public/lines.js';
 
@@ -32,10 +33,11 @@ export async function createApp({ env = process.env, fetchFn = fetch, clock = Da
   async function hands() {
     const repos = reading();
     const gh = repos.length ? await findConnector('github', env.GRANNY_GITHUB_URL) : null;
-    const or = await findConnector('openrouter', env.GRANNY_OPENROUTER_URL);
+    const own = env.GRANNY_MODEL_FILE ? localBrain({ modelPath: env.GRANNY_MODEL_FILE }) : null;
+    const or = own ? null : await findConnector('openrouter', env.GRANNY_OPENROUTER_URL);
     return {
       github: gh ? githubReader({ base: gh, repos, user: env.GRANNY_GITHUB_USER, fetchFn }) : null,
-      chat: or ? openRouter({ base: or, models: (env.GRANNY_MODELS || 'openrouter/free').split(',').map((s) => s.trim()), allowPaid: env.GRANNY_ALLOW_PAID === 'yes', chatPath: env.GRANNY_CHAT_PATH || '/chat/completions', fetchFn }) : null,
+      chat: own ?? (or ? openRouter({ base: or, models: (env.GRANNY_MODELS || 'openrouter/free').split(',').map((s) => s.trim()), allowPaid: env.GRANNY_ALLOW_PAID === 'yes', chatPath: env.GRANNY_CHAT_PATH || '/chat/completions', fetchFn }) : null),
     };
   }
   let queue = Promise.resolve();
@@ -43,7 +45,10 @@ export async function createApp({ env = process.env, fetchFn = fetch, clock = Da
   const run = (userMessage = null, onlyIfNewDay = false) => inTurn(async () => {
     if (onlyIfNewDay && dayKey(state.lastRun) === dayKey(clock())) return null;
     const tools = await hands();
-    const report = await sit({ state, ...tools, now: clock(), userMessage, dailyLimit: Number(env.GRANNY_DAILY_LIMIT) || 40, log: env.GRANNY_LOG ? (...a) => console.log(JSON.stringify(a)) : undefined });
+    let report;
+    try {
+      report = await sit({ state, ...tools, now: clock(), userMessage, maxCalls: tools.chat?.calls || 6, dailyLimit: Number(env.GRANNY_DAILY_LIMIT) || 40, log: env.GRANNY_LOG ? (...a) => console.log(JSON.stringify(a)) : undefined });
+    } finally { tools.chat?.stop?.(); }
     last = { github: Boolean(tools.github) && !report.problems.some((p) => /GitHub/.test(p)), model: report.model, calls: report.calls, problems: report.problems.length };
     for (const p of report.problems) console.error(p);
     store.save();
