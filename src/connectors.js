@@ -25,9 +25,9 @@ export function githubReader({ base, repos, user, fetchFn = fetch }) {
     if (!res.ok) throw new Error(`GitHub answered ${res.status}`);
     return res.json();
   }
-  const shape = (repo, item) => ({
+  const shape = (repo, item, room = 160) => ({
     id: `gh:${repo}#${item.number}`, repo, number: item.number, kind: item.pull_request ? 'pull request' : 'issue',
-    title: clean(item.title), about: clean(String(item.body || '').replace(/<!--[\s\S]*?-->|[#*`>|_\[\]]|https?:\/\/\S+/g, ' '), 160), byBot: item.user?.type === 'Bot', url: `https://github.com/${repo}/${item.pull_request ? 'pull' : 'issues'}/${item.number}`,
+    title: clean(item.title), about: clean(String(item.body || '').replace(/<!--[\s\S]*?-->|[#*`>|_\[\]]|https?:\/\/\S+/g, ' '), room), byBot: item.user?.type === 'Bot', url: `https://github.com/${repo}/${item.pull_request ? 'pull' : 'issues'}/${item.number}`,
     createdAt: Date.parse(item.created_at) || 0, updatedAt: Date.parse(item.updated_at) || 0,
     state: item.state === 'open' ? 'open'
       : item.pull_request ? (item.pull_request.merged_at ? 'finished' : 'dropped')
@@ -42,7 +42,7 @@ export function githubReader({ base, repos, user, fetchFn = fetch }) {
     },
     async one(repo, number) {
       if (!allowed.includes(repo) || !Number.isInteger(number)) throw new Error('That repository is not on the list');
-      return shape(repo, await get(`/repos/${repo}/issues/${number}`));
+      return shape(repo, await get(`/repos/${repo}/issues/${number}`), 700);
     },
     async commitDays(sinceMs) {
       const days = new Set();
