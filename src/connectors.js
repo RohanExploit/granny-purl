@@ -9,7 +9,8 @@ export async function findConnector(provider, configured) {
   if (configured) return configured.replace(/\/+$/, '');
   try {
     const { stdout } = await run('sprite-env', ['connectors', 'find', provider], { timeout: 8000 });
-    const url = stdout.match(/https?:\/\/[^\s"'<>,]+/)?.[0];
+    // It also prints dashboard links, so take only an address on the gateway.
+    const url = stdout.match(/https?:\/\/[^\s"'<>,]+\/v1\/gateway\/[^\s"'<>,]+/)?.[0];
     return url ? url.replace(/[)\]}]+$/, '').replace(/\/+$/, '') : null;
   } catch { return null; }
 }
